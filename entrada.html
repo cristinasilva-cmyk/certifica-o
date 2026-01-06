@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <title>Sistema de Presença via QR Code</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background-color: #f0f2f5; }
+        .container { max-width: 800px; margin: 20px auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .modo-aluno { display: none; text-align: center; padding: 50px; }
+        .modo-formadora { display: block; }
+        
+        .qr-section { text-align: center; background: #fff; padding: 20px; border: 2px dashed #1a5f7a; border-radius: 10px; margin-bottom: 20px; }
+        #qrcode { display: inline-block; margin-top: 15px; }
+        
+        input, button { padding: 12px; margin: 5px; border-radius: 5px; border: 1px solid #ccc; }
+        .btn-checkin { background: #27ae60; color: white; font-size: 1.2em; width: 100%; cursor: pointer; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 10px; border: 1px solid #ddd; text-align: left; }
+        
+        /* Ocultar elementos ao imprimir certificado */
+        @media print { .container, button, .qr-section { display: none !important; } #areaCertificado { display: block !important; } }
+    </style>
+</head>
+<body>
+
+<div id="viewAluno" class="modo-aluno">
+    <h2>📝 Registo de Presença</h2>
+    <p>Introduza o seu nome completo para registar a presença hoje.</p>
+    <input type="text" id="nomeCheckin" placeholder="Seu Nome Completo" style="width: 80%;"><br><br>
+    <button class="btn-checkin" onclick="fazerCheckin()">Confirmar Presença</button>
+</div>
+
+<div id="viewFormadora" class="container modo-formadora">
+    <h2>🛡️ Painel da Formadora</h2>
+    
+    <div class="qr-section">
+        <h3>📲 QR Code de Hoje</h3>
+        <p>Peça aos professores para apontarem a câmara aqui:</p>
+        <div id="qrcode"></div>
+    </div>
+
+    <div class="config-box">
+        <input type="text" id="nomeCurso" placeholder="Nome da Formação" value="Formação de Professores">
+        <input type="number" id="horasDia" placeholder="Horas de hoje" value="2">
+    </div>
+
+    <table id="tabelaAcompanhamento">
+        <thead>
+            <tr>
+                <th>Professor</th>
+                <th>Status</th>
+                <th>Ação</th>
+            </tr>
+        </thead>
+        <tbody>
+            </tbody>
+    </table>
+</div>
+
+<script>
+    // 1. Lógica para detetar se é Aluno ou Formadora
+    const urlParams = new URLSearchParams(window.location.search);
+    const eModoAluno = urlParams.get('modo') === 'aluno';
+
+    if (eModoAluno) {
+        document.getElementById('viewFormadora').style.display = 'none';
+        document.getElementById('viewAluno').style.display = 'block';
+    } else {
+        gerarQRCode();
+    }
+
+    // 2. Função para gerar o QR Code com o link atual
+    function gerarQRCode() {
+        const linkApp = window.location.href.split('?')[0] + "?modo=aluno";
+        new QRCode(document.getElementById("qrcode"), {
+            text: linkApp,
+            width: 180,
+            height: 180
+        });
+    }
+
+    // 3. Função de Check-in (No telemóvel do professor)
+    function fazerCheckin() {
+        const nome = document.getElementById('nomeCheckin').value;
+        if(!nome) return alert("Escreva o seu nome!");
+        
+        // NOTA: Aqui conectaríamos ao Firebase para enviar o dado
+        alert("Olá " + nome + "! A sua presença foi enviada para a formadora.");
+        
+        // Simulação: Guardar localmente apenas para demonstração
+        let lista = JSON.parse(localStorage.getItem('checkins_hoje')) || [];
+        lista.push(nome);
+        localStorage.setItem('checkins_hoje', JSON.stringify(lista));
+    }
+
+    // Função para atualizar a tabela (Na vista da formadora)
+    setInterval(function() {
+        if(!eModoAluno) {
+            // Aqui o app "ouviria" o Firebase e atualizaria a tabela sozinha
+        }
+    }, 3000);
+</script>
+
+</body>
+</html>
